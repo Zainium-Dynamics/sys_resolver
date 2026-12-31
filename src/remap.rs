@@ -103,6 +103,14 @@ pub fn candidates(path: &Path, roots: &Roots) -> Vec<PathBuf> {
     let Some(remainder) = strip_legacy(path) else {
         return Vec::new();
     };
+    // A `..` in the remainder would let `root.join(..)` resolve outside the roots
+    // once `.exists()` hits the filesystem; refuse to remap such a path at all.
+    if remainder
+        .components()
+        .any(|c| matches!(c, Component::ParentDir))
+    {
+        return Vec::new();
+    }
     roots
         .probe_order()
         .into_iter()
@@ -146,6 +154,22 @@ mod tests {
         let roots = fixture_roots();
         for p in ["/home/someone/whatever", "/proc/self", "/tmp/x", "/root/x"] {
             assert_eq!(resolve(Path::new(p), &roots), None, "should refuse {p}");
+        }
+    }
+
+    #[test]
+    fn candidates_refuse_parent_dir_escape() {
+        let roots = fixture_roots();
+        for p in [
+            "/usr/../../etc/shadow",
+            "/usr/bin/../../../root/x",
+            "/lib/..",
+        ] {
+            assert!(
+                candidates(Path::new(p), &roots).is_empty(),
+                "{p} must not be remapped"
+            );
+            assert_eq!(resolve(Path::new(p), &roots), None, "{p} must not resolve");
         }
     }
 
