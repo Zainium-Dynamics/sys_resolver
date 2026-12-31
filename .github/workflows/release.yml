@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+      - name: build the preload library and the cli
+        run: |
+          ./build-so.sh
+          cargo build --release --bin sys-resolver --target x86_64-unknown-linux-musl
+      - name: package
+        run: |
+          tag="$GITHUB_REF_NAME"
+          dir="sys_resolver-$tag"
+          mkdir -p "dist/$dir"
+          cp target/libsys_resolver.so "dist/$dir/"
+          cp target/x86_64-unknown-linux-musl/release/sys-resolver "dist/$dir/"
+          cp README LICENSE "dist/$dir/"
+          tar -C dist -caf "$dir-x86_64-linux.tar.zst" "$dir"
+          sha256sum "$dir-x86_64-linux.tar.zst" > "$dir-x86_64-linux.tar.zst.sha256"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            sys_resolver-*-x86_64-linux.tar.zst
+            sys_resolver-*-x86_64-linux.tar.zst.sha256
+          generate_release_notes: true
