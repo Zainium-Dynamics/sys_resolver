@@ -85,7 +85,12 @@ fn audit_one_root(
 pub fn full_audit(roots: &Roots) -> (Vec<AuditResult>, std::time::Duration) {
     let start = Instant::now();
     let results = vec![
-        audit_one_root("syshub", &roots.syshub, Some(roots.musl_sysdir.as_path()), roots),
+        audit_one_root(
+            "syshub",
+            &roots.syshub,
+            Some(roots.musl_sysdir.as_path()),
+            roots,
+        ),
         audit_one_root("MUSL_SYSDIR", &roots.musl_sysdir, None, roots),
         audit_one_root("zexlib/union", &roots.union, None, roots),
         audit_one_root("zaisys", &roots.zaisys, None, roots),
@@ -127,6 +132,9 @@ mod tests {
             genuine_gaps.len(),
             genuine_gaps.join("\n")
         );
-        assert!(elapsed.as_secs() < 5, "full audit took {elapsed:?} — too slow");
+        assert!(
+            elapsed.as_secs() < 5,
+            "full audit took {elapsed:?} — too slow"
+        );
     }
 }

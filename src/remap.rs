@@ -135,7 +135,10 @@ mod tests {
     #[test]
     fn resolves_header_that_only_exists_under_zexlib_union() {
         let got = resolve(Path::new("/usr/include/dav1d/dav1d.h"), &fixture_roots()).unwrap();
-        assert_eq!(got, root().join("overlayer/zexlib/union/include/dav1d/dav1d.h"));
+        assert_eq!(
+            got,
+            root().join("overlayer/zexlib/union/include/dav1d/dav1d.h")
+        );
     }
 
     #[test]

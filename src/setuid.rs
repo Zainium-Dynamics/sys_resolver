@@ -145,9 +145,9 @@ fn parse_elf(b: &[u8]) -> Option<ElfInfo> {
             let d_tag = u64le(b, entry)?;
             let d_val = u64le(b, entry + 8)?;
             match d_tag {
-                0 => break,             // DT_NULL
-                1 => needed_off.push(d_val),  // DT_NEEDED
-                5 => strtab_vaddr = Some(d_val), // DT_STRTAB
+                0 => break,                       // DT_NULL
+                1 => needed_off.push(d_val),      // DT_NEEDED
+                5 => strtab_vaddr = Some(d_val),  // DT_STRTAB
                 15 | 29 => rpath_off.push(d_val), // DT_RPATH / DT_RUNPATH
                 _ => {}
             }
@@ -477,7 +477,10 @@ mod tests {
             needed: vec![],
             runpaths: vec![],
         };
-        assert!(matches!(judge(&info, &roots), Verdict::InterpMissing { .. }));
+        assert!(matches!(
+            judge(&info, &roots),
+            Verdict::InterpMissing { .. }
+        ));
     }
 
     #[test]
@@ -527,7 +530,11 @@ mod tests {
         write_suid(
             &bindir,
             "good-suid",
-            &build_elf(Some(interp_abs), &["libc.so"], Some("/overlayer/syshub/lib")),
+            &build_elf(
+                Some(interp_abs),
+                &["libc.so"],
+                Some("/overlayer/syshub/lib"),
+            ),
         );
         // A bad one: classic interpreter absent on Zainium.
         write_suid(

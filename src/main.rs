@@ -133,8 +133,17 @@ fn cmd_set(libc: &str, roots: &Roots) {
 
 fn cmd_get(roots: &Roots) {
     let system = toolchain::system_setting(roots);
-    match std::env::var(toolchain::ENV).ok().as_deref().and_then(Libc::parse) {
-        Some(l) => println!("{} (from {} in this environment; the system's setting is {})", l.name(), toolchain::ENV, system.name()),
+    match std::env::var(toolchain::ENV)
+        .ok()
+        .as_deref()
+        .and_then(Libc::parse)
+    {
+        Some(l) => println!(
+            "{} (from {} in this environment; the system's setting is {})",
+            l.name(),
+            toolchain::ENV,
+            system.name()
+        ),
         None => println!("{} (the system's setting)", system.name()),
     }
 }
@@ -194,7 +203,9 @@ fn cmd_doctor(roots: &Roots) {
 
     if total_dangling > 0 {
         println!();
-        println!("  {total_dangling} pre-existing dangling symlinks (not a resolver bug — the source itself points nowhere):");
+        println!(
+            "  {total_dangling} pre-existing dangling symlinks (not a resolver bug — the source itself points nowhere):"
+        );
         for r in &results {
             for m in &r.misses {
                 if matches!(m.reason, audit::MissReason::SourceIsDanglingSymlink) {

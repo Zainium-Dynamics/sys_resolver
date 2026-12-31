@@ -70,7 +70,11 @@ pub fn gnu_driver(name: &[u8]) -> Option<&'static str> {
 /// glibc's `.pc` directories: with glibc picked, pkg-config sees only libraries built for it.
 pub fn glibc_pkg_config_libdir(r: &Roots) -> String {
     let g = glibc_dir(r);
-    format!("{}/lib/pkgconfig:{}/share/pkgconfig", g.display(), g.display())
+    format!(
+        "{}/lib/pkgconfig:{}/share/pkgconfig",
+        g.display(),
+        g.display()
+    )
 }
 
 fn quote(s: &str) -> String {
@@ -91,7 +95,10 @@ pub fn env(r: &Roots, libc: Libc) -> String {
             export("CXX", &format!("{GNU}-g++"));
             export("CPP", &format!("{GNU}-gcc -E"));
             export("PKG_CONFIG_LIBDIR", &glibc_pkg_config_libdir(r));
-            export("CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER", &format!("{GNU}-gcc"));
+            export(
+                "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER",
+                &format!("{GNU}-gcc"),
+            );
             out.push("unset PKG_CONFIG_PATH".into());
             // the musl loader and library path in LDFLAGS are for musl programs
             out.push("unset LDFLAGS".into());

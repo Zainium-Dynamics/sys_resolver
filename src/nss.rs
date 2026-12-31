@@ -49,19 +49,27 @@ fn read_file(rel: &str) -> Option<String> {
 }
 
 pub fn lookup_passwd_by_name(name: &str) -> Option<PwEntry> {
-    parse_passwd(&read_file("etc/passwd")?).into_iter().find(|e| e.name == name)
+    parse_passwd(&read_file("etc/passwd")?)
+        .into_iter()
+        .find(|e| e.name == name)
 }
 
 pub fn lookup_passwd_by_uid(uid: u32) -> Option<PwEntry> {
-    parse_passwd(&read_file("etc/passwd")?).into_iter().find(|e| e.uid == uid)
+    parse_passwd(&read_file("etc/passwd")?)
+        .into_iter()
+        .find(|e| e.uid == uid)
 }
 
 pub fn lookup_group_by_name(name: &str) -> Option<GrEntry> {
-    parse_group(&read_file("etc/group")?).into_iter().find(|e| e.name == name)
+    parse_group(&read_file("etc/group")?)
+        .into_iter()
+        .find(|e| e.name == name)
 }
 
 pub fn lookup_group_by_gid(gid: u32) -> Option<GrEntry> {
-    parse_group(&read_file("etc/group")?).into_iter().find(|e| e.gid == gid)
+    parse_group(&read_file("etc/group")?)
+        .into_iter()
+        .find(|e| e.gid == gid)
 }
 
 fn parse_passwd(text: &str) -> Vec<PwEntry> {
@@ -95,7 +103,11 @@ fn parse_group(text: &str) -> Vec<GrEntry> {
                 name: f[0].to_string(),
                 passwd: f[1].to_string(),
                 gid: f[2].parse().ok()?,
-                members: f[3].split(',').filter(|s| !s.is_empty()).map(str::to_string).collect(),
+                members: f[3]
+                    .split(',')
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+                    .collect(),
             })
         })
         .collect()
@@ -134,7 +146,11 @@ pub unsafe fn fill_passwd(
         let mut ptrs = [std::ptr::null_mut::<c_char>(); 5];
         for (i, c) in cstrs.iter().enumerate() {
             let bytes = c.as_bytes_with_nul();
-            std::ptr::copy_nonoverlapping(bytes.as_ptr() as *const c_char, buf.add(off), bytes.len());
+            std::ptr::copy_nonoverlapping(
+                bytes.as_ptr() as *const c_char,
+                buf.add(off),
+                bytes.len(),
+            );
             ptrs[i] = buf.add(off);
             off += bytes.len();
         }
@@ -172,7 +188,10 @@ pub unsafe fn fill_group(
 
         let strings_len: usize = name_c.as_bytes_with_nul().len()
             + passwd_c.as_bytes_with_nul().len()
-            + member_cs.iter().map(|c| c.as_bytes_with_nul().len()).sum::<usize>();
+            + member_cs
+                .iter()
+                .map(|c| c.as_bytes_with_nul().len())
+                .sum::<usize>();
         // gr_mem pointer array (including the NULL terminator) must land on
         // a pointer-aligned address. `buf` itself is only ever guaranteed
         // byte alignment (it's a caller-supplied char*, e.g. our own
@@ -269,7 +288,10 @@ mod tests {
         assert_eq!(pwd.pw_uid, 199);
         assert_eq!(pwd.pw_gid, 199);
         unsafe {
-            assert_eq!(CStr::from_ptr(pwd.pw_name).to_str().unwrap(), "cosmic-greeter");
+            assert_eq!(
+                CStr::from_ptr(pwd.pw_name).to_str().unwrap(),
+                "cosmic-greeter"
+            );
             assert_eq!(
                 CStr::from_ptr(pwd.pw_dir).to_str().unwrap(),
                 "/overlayer/syshub/var/lib/cosmic-greeter"
@@ -319,7 +341,10 @@ mod tests {
             let m1 = CStr::from_ptr(*grp.gr_mem.add(1)).to_str().unwrap();
             assert_eq!(m0, "root");
             assert_eq!(m1, "zainium");
-            assert!((*grp.gr_mem.add(2)).is_null(), "gr_mem must be NULL-terminated");
+            assert!(
+                (*grp.gr_mem.add(2)).is_null(),
+                "gr_mem must be NULL-terminated"
+            );
         }
     }
 

@@ -1,6 +1,6 @@
 //! C ABI: `int sys_resolver_candidates(const char *path, char *out_buf, size_t out_buf_len)` — returns candidate count (0 = out of scope, -1 = buffer too small), never touches the filesystem itself.
 
-use crate::remap::{candidates, Roots};
+use crate::remap::{Roots, candidates};
 use std::ffi::CStr;
 use std::os::raw::c_char;
 use std::path::Path;
@@ -11,35 +11,37 @@ pub unsafe extern "C" fn sys_resolver_candidates(
     path: *const c_char,
     out_buf: *mut c_char,
     out_buf_len: usize,
-) -> i32 { unsafe {
-    if path.is_null() {
-        return 0;
-    }
-    let Ok(path_str) = CStr::from_ptr(path).to_str() else {
-        return 0;
-    };
+) -> i32 {
+    unsafe {
+        if path.is_null() {
+            return 0;
+        }
+        let Ok(path_str) = CStr::from_ptr(path).to_str() else {
+            return 0;
+        };
 
-    let roots = Roots::from_env();
-    let cands = candidates(Path::new(path_str), &roots);
-    if cands.is_empty() {
-        return 0;
-    }
+        let roots = Roots::from_env();
+        let cands = candidates(Path::new(path_str), &roots);
+        if cands.is_empty() {
+            return 0;
+        }
 
-    let mut blob = Vec::new();
-    for c in &cands {
-        let Some(s) = c.to_str() else { continue };
-        blob.extend_from_slice(s.as_bytes());
-        blob.push(0);
+        let mut blob = Vec::new();
+        for c in &cands {
+            let Some(s) = c.to_str() else { continue };
+            blob.extend_from_slice(s.as_bytes());
+            blob.push(0);
+        }
+        if blob.is_empty() {
+            return 0;
+        }
+        if blob.len() > out_buf_len || out_buf.is_null() {
+            return -1;
+        }
+        std::ptr::copy_nonoverlapping(blob.as_ptr(), out_buf as *mut u8, blob.len());
+        cands.len() as i32
     }
-    if blob.is_empty() {
-        return 0;
-    }
-    if blob.len() > out_buf_len || out_buf.is_null() {
-        return -1;
-    }
-    std::ptr::copy_nonoverlapping(blob.as_ptr(), out_buf as *mut u8, blob.len());
-    cands.len() as i32
-}}
+}
 
 #[cfg(test)]
 mod tests {
@@ -67,8 +69,10 @@ mod tests {
             got.push(String::from_utf8(rest[..end].to_vec()).unwrap());
             rest = &rest[end + 1..];
         }
-        let expected_strs: Vec<String> =
-            expected.iter().map(|p| p.to_string_lossy().into_owned()).collect();
+        let expected_strs: Vec<String> = expected
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
         assert_eq!(got, expected_strs);
         assert!(Path::new(&got[0]).exists());
     }
