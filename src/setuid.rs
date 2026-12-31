@@ -194,14 +194,11 @@ fn literal_exists(path: &str, roots: &Roots) -> bool {
 }
 
 fn judge(info: &ElfInfo, roots: &Roots) -> Verdict {
-    // Static (no interpreter requested): own libc, fallback can't reach it.
+    // No interpreter requested: either a classic static binary or a static-PIE
+    // (PT_DYNAMIC but no PT_INTERP). Both carry their own libc, so the libc-level
+    // fallback can't reach them.
     let Some(interp) = &info.interp else {
-        return if info.is_dynamic {
-            // static-PIE: has PT_DYNAMIC but no interpreter — still carries libc.
-            Verdict::StaticSetuid
-        } else {
-            Verdict::StaticSetuid
-        };
+        return Verdict::StaticSetuid;
     };
 
     if !literal_exists(interp, roots) {
@@ -354,7 +351,7 @@ mod tests {
 
         // Build dynamic entries.
         let mut dynbytes: Vec<u8> = Vec::new();
-        let mut push_dyn = |tag: u64, val: u64, buf: &mut Vec<u8>| {
+        let push_dyn = |tag: u64, val: u64, buf: &mut Vec<u8>| {
             buf.extend_from_slice(&tag.to_le_bytes());
             buf.extend_from_slice(&val.to_le_bytes());
         };
